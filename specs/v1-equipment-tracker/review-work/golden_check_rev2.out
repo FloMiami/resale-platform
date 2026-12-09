@@ -1,0 +1,15 @@
+V_LOW_16499    OK prem=690.00 tax=0.00 int=190.52 total=11780.52 profit=4718.48 roi=40.05%
+V_LOW_17900    OK prem=690.00 tax=0.00 int=190.52 total=11780.52 profit=6119.48 roi=51.95%
+V_LOW_12000    OK prem=690.00 tax=0.00 int=190.52 total=11780.52 profit=219.48 roi=1.86%
+V_LOW_cons15   OK prem=690.00 tax=0.00 int=190.52 total=11780.52 profit=2243.63 roi=19.05% be=13859.43
+V_HIGH_16499   OK prem=690.00 tax=777.98 int=232.08 total=14350.06 profit=2148.94 roi=14.98%
+V_HIGH_17900   OK prem=690.00 tax=777.98 int=232.08 total=14350.06 profit=3549.94 roi=24.74%
+V_HIGH_12000   OK prem=690.00 tax=777.98 int=232.08 total=14350.06 profit=-2350.06 roi=-16.38%
+V_HIGH_cons15  OK prem=690.00 tax=777.98 int=232.08 total=14350.06 profit=-325.91 roi=-2.27% be=16882.42
+F_a            OK prem=1500.00 tax=0.00 int=336.99 total=20836.99 profit=4163.01 roi=19.98%
+F_b            OK prem=1500.00 tax=1691.25 int=364.79 total=22556.04 profit=2443.96 roi=10.84%
+F_c            OK prem=1500.00 tax=1691.25 int=397.66 total=24588.91 profit=411.09 roi=1.67%
+be_low_edge    OK net(13859.43)=0.00 net(13859.42)=-0.01
+be_high_edge   OK net(16882.42)=0.00 net(16882.41)=-0.01
+property sweep 20000 random cases, violations: 0
+exit=0

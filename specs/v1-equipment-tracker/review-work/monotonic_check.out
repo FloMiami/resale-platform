@@ -1,0 +1,5 @@
+consecutive cents (sale, profit): [('13859.43', '0.00'), ('13859.44', '0.00'), ('13859.45', '0.01'), ('13859.46', '0.02'), ('13859.47', '0.03'), ('13859.48', '0.04'), ('13859.49', '0.05'), ('13859.50', '0.05')]
+of 1000 one-cent steps, steps where profit did not rise: 150
+whole-price tier: profit at 20000.00 = 3000.00  at 20000.01 = 3400.01
+whole-price tier rising rate: profit at 20000.00 = 1400.00  at 20000.01 = 1000.01
+exit=0

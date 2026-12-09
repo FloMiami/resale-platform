@@ -1,0 +1,9 @@
+research/raw/
+**/__pycache__/
+*.pyc
+node_modules/
+dist/
+.env
+.env*
+*.log
+.DS_Store

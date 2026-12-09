@@ -1,0 +1,13 @@
+V_LOW_16499    script total=11780.52 profit=4718.48 roi=0.4005 diff=0.00
+V_LOW_17900    script total=11780.52 profit=6119.48 roi=0.5195 diff=0.00
+V_LOW_12000    script total=11780.52 profit=219.48 roi=0.0186 diff=0.00
+V_LOW_cons15   script total=11780.52 profit=2243.63 roi=0.1905 diff=0.00
+V_HIGH_16499   script total=14350.05 profit=2148.95 roi=0.1498 diff=0.01
+V_HIGH_17900   script total=14350.05 profit=3549.95 roi=0.2474 diff=0.01
+V_HIGH_12000   script total=14350.05 profit=-2350.05 roi=-0.1638 diff=0.01
+V_HIGH_cons15  script total=14350.05 profit=-325.9 roi=-0.0227 diff=0.01
+F_a            script total=20836.99 profit=4163.01 roi=0.1998 diff=0.00
+F_b            script total=22556.04 profit=2443.96 roi=0.1084 diff=0.00
+F_c            script total=24588.91 profit=411.09 roi=0.0167 diff=0.00
+max diff 0.01
+exit=0

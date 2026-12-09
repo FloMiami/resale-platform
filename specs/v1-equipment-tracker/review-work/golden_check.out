@@ -1,0 +1,16 @@
+V_LOW_16499    OK  prem=690.00 tax=0.00 int=190.52 total=11780.52 sell=0.00 net=4718.48 roi=40.05% be=11780.52
+V_LOW_17900    OK  prem=690.00 tax=0.00 int=190.52 total=11780.52 sell=0.00 net=6119.48 roi=51.95% be=11780.52
+V_LOW_12000    OK  prem=690.00 tax=0.00 int=190.52 total=11780.52 sell=0.00 net=219.48 roi=1.86% be=11780.52
+V_LOW_cons15   OK  prem=690.00 tax=0.00 int=190.52 total=11780.52 sell=2474.85 net=2243.63 roi=19.05% be=13859.44
+V_HIGH_16499   OK  prem=690.00 tax=777.98 int=232.08 total=14350.06 sell=0.00 net=2148.94 roi=14.98% be=14350.06
+V_HIGH_17900   OK  prem=690.00 tax=777.98 int=232.08 total=14350.06 sell=0.00 net=3549.94 roi=24.74% be=14350.06
+V_HIGH_12000   OK  prem=690.00 tax=777.98 int=232.08 total=14350.06 sell=0.00 net=-2350.06 roi=-16.38% be=14350.06
+V_HIGH_cons15  OK  prem=690.00 tax=777.98 int=232.08 total=14350.06 sell=2474.85 net=-325.91 roi=-2.27% be=16882.43
+F_a            OK  prem=1500.00 tax=0.00 int=336.99 total=20836.99 sell=0.00 net=4163.01 roi=19.98% be=20836.99
+F_b            OK  prem=1500.00 tax=1691.25 int=364.79 total=22556.04 sell=0.00 net=2443.96 roi=10.84% be=22556.04
+F_c            OK  prem=1500.00 tax=1691.25 int=397.66 total=24588.91 sell=0.00 net=411.09 roi=1.67% be=24588.91
+V_LOW_cons15 sale 13859.44 net 0.00
+V_LOW_cons15 sale 13859.43 net 0.00
+V_HIGH_cons15 sale 16882.43 net 0.01
+V_HIGH_cons15 sale 16882.42 net 0.00
+exit=0

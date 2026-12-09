@@ -1,0 +1,15 @@
+V_LOW_16499 OK
+V_LOW_17900 OK
+V_LOW_12000 OK
+V_LOW_cons15 OK
+V_HIGH_16499 OK
+V_HIGH_17900 OK
+V_HIGH_12000 OK
+V_HIGH_cons15 OK
+F_a OK
+F_b OK
+F_c OK
+V_LOW_cons15 break_even 13859.43 0.00 -0.01 OK
+V_HIGH_cons15 break_even 16882.42 0.00 -0.01 OK
+be_whole_band ('199.99', '-200.00', '20222.22', '0.00', '-0.01', '19782.61')
+OK
