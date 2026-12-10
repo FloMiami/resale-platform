@@ -93,12 +93,16 @@ export class SyncEngine implements Store {
     // snapshot can be older than a write the server already confirmed to us. Decrypt first, then
     // merge into the live map (it may have changed while we awaited).
     const decoded: PlainRecord[] = [];
-    for (const { id, data } of s.docs) {
+    for (const { id, data, pending } of s.docs) {
+      // Our own unacknowledged write is not the server's copy (the outbox already shows it); treating it
+      // as confirmed would drop the item if the server later refuses it.
+      if (pending) continue;
       const rec = await this.decode(id, data);
       if (rec) decoded.push(rec);
     }
     mergeRecords(this.server, decoded);
     if (!s.fromCache && this.vault === 'unknown') this.vault = 'ok';
+    if (!s.fromCache && !s.hasPendingWrites) await this.confirmFromSnapshot();
     this.emit();
   }
 
@@ -116,6 +120,20 @@ export class SyncEngine implements Store {
     }
     if (typeof w?.version === 'string' && typeof w?.ct === 'string') this.decrypted.set(id, { version: w.version, ct: w.ct, rec });
     return rec;
+  }
+
+  /** A server snapshot (not from cache, no pending writes) that shows an item's exact version confirms
+   *  it, even when another tab did the flushing. Items another tab already removed from the shared
+   *  outbox leave this tab's memory too. */
+  private async confirmFromSnapshot() {
+    const before = [...this.items.values()];
+    const stored = new Map((await this.d.outbox.all()).map((i) => [i.id, i]));
+    for (const i of before) {
+      if (this.items.get(i.id) !== i) continue; // changed meanwhile: the next pass decides
+      const srv = this.server.get(i.id);
+      if (srv && srv.version === i.version && i.state !== 'replaced') await this.done(i);
+      else if (!stored.has(i.id)) this.items.delete(i.id);
+    }
   }
 
   private onListenError(e: RemoteError) {
@@ -303,6 +321,7 @@ export class SyncEngine implements Store {
   }
 
   private async flushOnce(reason: Reason): Promise<void> {
+    if (!this.d.remote.isOnline()) return; // the reconnect event brings us back; never hang on a dead network
     // Other tabs share the outbox; always start from storage.
     for (const i of await this.d.outbox.all()) {
       const mine = this.items.get(i.id);

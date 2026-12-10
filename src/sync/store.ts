@@ -52,7 +52,9 @@ export class RemoteError extends Error {
   }
 }
 
-export interface RemoteSnapshot { docs: { id: string; data: unknown }[]; fromCache: boolean; hasPendingWrites: boolean }
+export interface RemoteSnapshot {
+  /** `pending`: this doc is the SDK's own unacknowledged local write, not the server's copy. */
+  docs: { id: string; data: unknown; pending?: boolean }[]; fromCache: boolean; hasPendingWrites: boolean }
 
 /** Everything the engine needs from the backend. Firestore implements it; tests use an in-memory server. */
 export interface Remote {

@@ -35,6 +35,8 @@ export async function openApp(page: Page, link = LINK) {
 }
 
 export async function waitSynced(page: Page) {
+  // The DOM renders asynchronously after a put, so check the engine itself, then the indicator.
+  await expect.poll(() => page.evaluate(() => { const s = (window as any).__engine?.getState(); return !!s && s.pending === 0 && !s.sdkPending; }), { timeout: 20_000 }).toBe(true);
   await expect(page.getByTestId('pending')).toHaveText(/All synced/, { timeout: 20_000 });
 }
 
@@ -47,4 +49,67 @@ export async function addDeal(page: Page, makeModel = 'Vermeer BC1000XL', bid = 
   await page.locator('input[name=bid]').fill(bid);
   await page.getByTestId('save-deal').click();
   await expect(page.getByTestId('deal-title')).toHaveText(makeModel);
+}
+
+// ---------- server-side helpers (emulator admin, rules bypassed; test vault only) ----------
+import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { PROJECT, rulesWith } from '../rules/helpers';
+import { encryptRecord } from '../../src/crypto/record';
+import { deriveEncKey, deriveVaultId } from '../../src/crypto/hkdf';
+import { fromB64url } from '../../src/crypto/b64';
+import type { PlainRecord } from '../../src/domain/schema';
+
+let env: RulesTestEnvironment | null = null;
+async function admin(): Promise<RulesTestEnvironment> {
+  env ??= await initializeTestEnvironment({ projectId: PROJECT, firestore: { rules: rulesWith([V.vault_hash_upper]), host: '127.0.0.1', port: 8080 } });
+  return env;
+}
+/** Re-loads the rules with extra allowed hashes (the vault-enable step of runbook (a), emulator only). */
+export async function allowHashes(extra: string[]) {
+  const r = await fetch(`${EMU}/emulator/v1/projects/${PROJECT}:securityRules`, {
+    method: 'PUT',
+    body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rulesWith([V.vault_hash_upper, ...extra]) }] } }),
+  });
+  if (!r.ok) throw new Error('rules load failed ' + r.status);
+}
+export async function testCtx() {
+  const s = fromB64url(V.secret)!;
+  return { key: await deriveEncKey(s), vaultId: await deriveVaultId(s) };
+}
+/** Writes encrypted records straight into the emulator (bypassing rules), e.g. a "newer app" record. */
+export async function seed(recs: PlainRecord[]) {
+  const ctx = await testCtx();
+  const wires = await Promise.all(recs.map(async (r) => ({ id: r.id, w: await encryptRecord(ctx, r) })));
+  await (await admin()).withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    for (let i = 0; i < wires.length; i += 400) {
+      const b = db.batch();
+      for (const { id, w } of wires.slice(i, i + 400)) b.set(db.collection('v').doc(ctx.vaultId).collection('r').doc(id), w);
+      await b.commit();
+    }
+  });
+}
+export async function rawDocs(): Promise<{ id: string; data: Record<string, unknown> }[]> {
+  const ctx = await testCtx();
+  let out: { id: string; data: Record<string, unknown> }[] = [];
+  await (await admin()).withSecurityRulesDisabled(async (c) => {
+    const s = await c.firestore().collection('v').doc(ctx.vaultId).collection('r').get();
+    out = s.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }));
+  });
+  return out;
+}
+/** Shifts this page's Date.now by `ms` before any app code runs (a phone with a wrong clock). */
+export async function skewClock(page: Page, ms: number) {
+  await page.addInitScript((d) => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + d;
+  }, ms);
+}
+export function engine(page: Page) {
+  return {
+    put: (kind: string, id: string | null, body: unknown) => page.evaluate(([k, i, b]) => (window as any).__engine.put(k, i, b), [kind, id, body] as const) as Promise<string>,
+    remove: (id: string) => page.evaluate((i) => (window as any).__engine.remove(i), id),
+    record: (id: string) => page.evaluate((i) => { const r = (window as any).__engine.getState().records.get(i); return r ? JSON.parse(JSON.stringify(r)) : null; }, id) as Promise<PlainRecord | null>,
+    state: () => page.evaluate(() => { const s = (window as any).__engine.getState(); return { pending: s.pending, status: s.status, replaced: s.replaced.length, unsynced: s.unsynced.length, count: s.records.size }; }),
+  };
 }
