@@ -81,6 +81,12 @@ describe('firestore.rules (emulator, project demo-resale)', () => {
     await assertSucceeds(setDoc(r(V.vault_id, 'a'), rec(t, {}, DEV2))); // same ms, larger device ID wins
     await assertFails(setDoc(r(V.vault_id, 'a'), rec(t, {}, DEV)));
   });
+  it('rules_no_schema_downgrade: an older app cannot overwrite a newer schemaVersion (AC-15 guard, server side)', async () => {
+    const t = Date.now();
+    await assertSucceeds(setDoc(r(V.vault_id, 'a'), rec(t, { schemaVersion: 2 })));
+    await assertFails(setDoc(r(V.vault_id, 'a'), rec(t + 1, { schemaVersion: 1 })));
+    await assertSucceeds(setDoc(r(V.vault_id, 'a'), rec(t + 2, { schemaVersion: 2 })));
+  });
   it('rules_delete_denied', async () => {
     await assertSucceeds(setDoc(r(V.vault_id, 'a'), rec(Date.now())));
     await assertFails(deleteDoc(r(V.vault_id, 'a')));

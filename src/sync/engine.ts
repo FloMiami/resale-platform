@@ -170,7 +170,9 @@ export class SyncEngine implements Store {
     const item: OutboxItem = { id, version, wire, plain, state };
     await this.d.outbox.put(item);
     this.items.set(id, item);
-    if (this.d.remote.writeLocal) void this.d.remote.writeLocal(id, wire).catch(() => undefined);
+    // Hand it to the SDK's offline queue right away, but only when nothing blocks it: an 'update' item
+    // must never reach the server, and the queue would send it on the next launch.
+    if (state === 'pending' && this.d.remote.writeLocal) void this.d.remote.writeLocal(id, wire).catch(() => undefined);
     this.emit();
     void this.sync('write');
   }

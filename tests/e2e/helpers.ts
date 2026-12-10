@@ -1,4 +1,4 @@
-import { expect, test as base, type Page, type Request } from '@playwright/test';
+import { expect, test as base, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
 import V from '../../src/crypto/vectors.json' with { type: 'json' };
 
 export const BASE = 'http://127.0.0.1:4173/resale-platform/';
@@ -27,6 +27,18 @@ export const test = base.extend<{ requests: Request[] }>({
   },
 });
 test.beforeEach(async () => clearServer());
+
+// Extra "phones" a test opens; closed after it so none keeps syncing into the next test.
+const opened: BrowserContext[] = [];
+export async function newPhone(browser: Browser): Promise<BrowserContext> {
+  const c = await browser.newContext();
+  opened.push(c);
+  return c;
+}
+export function track(c: BrowserContext) { opened.push(c); return c; }
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((c) => c.close().catch(() => undefined)));
+});
 export { expect };
 
 export async function openApp(page: Page, link = LINK) {

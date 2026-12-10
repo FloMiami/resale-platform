@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { newDeal } from '../../src/domain/deal';
 import { isVersion } from '../../src/sync/version';
-import { BASE, engine, expect, LINK, openApp, rawDocs, skewClock, test, waitSynced } from './helpers';
+import { BASE, engine, newPhone, track, expect, LINK, openApp, rawDocs, skewClock, test, waitSynced } from './helpers';
 
 const deal = (name: string) => newDeal('chipper', name, '1000');
 
 async function phone(browser: Browser, skewMs = 0): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await browser.newContext();
+  const ctx = await newPhone(browser);
   const page = await ctx.newPage();
   if (skewMs) await skewClock(page, skewMs);
   await openApp(page);
@@ -52,6 +52,7 @@ test('hlc_advances_past_seen: a phone with a slow clock still writes a newer ver
 });
 
 test('delete_tombstone_wins_if_newer', async ({ browser }) => {
+  console.log('DBG start', (await rawDocs()).length);
   const a = await phone(browser);
   const b = await phone(browser);
   const id = await engine(a.page).put('deal', null, deal('to delete'));
@@ -82,7 +83,7 @@ test('offline_rejected_write_reconciled', async ({ browser }) => {
 });
 
 test('two_tabs_offline_queue + outbox_single_tab_flush', async ({ browser }) => {
-  const ctx = await browser.newContext();
+  const ctx = await newPhone(browser);
   const t1 = await ctx.newPage();
   await openApp(t1);
   await waitSynced(t1);
@@ -115,7 +116,7 @@ test('offline_crud_then_sync', async ({ browser }) => {
 });
 
 test('future_skew_shows_clock_message (no retry loop)', async ({ browser }) => {
-  const fast = await browser.newContext();
+  const fast = await newPhone(browser);
   const page = await fast.newPage();
   await skewClock(page, 10 * 60_000);
   let writes = 0;
@@ -131,7 +132,7 @@ test('future_skew_shows_clock_message (no retry loop)', async ({ browser }) => {
 });
 
 test('csp_trusted_types_firestore: read, write and listen under the exact CSP with zero violations', async ({ browser }) => {
-  const a = await browser.newContext();
+  const a = await newPhone(browser);
   const page = await a.newPage();
   await page.addInitScript(() => {
     (window as any).__violations = [];
@@ -154,7 +155,7 @@ test('csp_trusted_types_firestore: read, write and listen under the exact CSP wi
 
 // ---- restarts with a real persistent profile (IndexedDB, SDK queue and outbox survive) ----
 async function persistent(dir: string): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await chromium.launchPersistentContext(dir, { viewport: { width: 360, height: 780 } });
+  const ctx = track(await chromium.launchPersistentContext(dir, { viewport: { width: 360, height: 780 } }));
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   return { ctx, page };
 }
