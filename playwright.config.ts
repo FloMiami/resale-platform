@@ -13,7 +13,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   globalSetup: './tests/e2e/global-setup.ts',
-  use: { baseURL: BASE, trace: 'off', serviceWorkers: 'allow' },
+  use: { baseURL: BASE, trace: 'off', serviceWorkers: 'allow', actionTimeout: 15_000 },
   webServer: [
     {
       command: `npm run build:test && npx vite preview --outDir dist-test --base=/resale-platform/ --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
