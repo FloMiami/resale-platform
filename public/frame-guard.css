@@ -1,0 +1,3 @@
+/* AC-19 frame-buster: hidden by default; src/boot/first.ts reveals it only when top === self. */
+html { display: none !important; }
+html.top-ok { display: block !important; }
