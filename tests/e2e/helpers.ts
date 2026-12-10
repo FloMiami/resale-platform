@@ -161,3 +161,21 @@ export async function sweepScreens(page: Page, at: (name: string) => Promise<voi
   await page.getByTestId('show-qr').click();
   await at('settings');
 }
+
+/** Types the AC-2 Vermeer LOW golden example into the open deal's calculator (expected price 16,499). */
+export async function typeVermeerLow(page: Page) {
+  const ci = page.getByTestId('calc-inputs');
+  await ci.locator('input[name=hammer]').fill('6,900');
+  await ci.locator('select[name=taxMode]').selectOption('exempt');
+  await ci.locator('input[name=haulFlat]').fill('1,750');
+  await ci.locator('input[name=inspection]').fill('550');
+  await ci.getByRole('button', { name: 'Add a line' }).click();
+  const recon = ci.locator('.card', { hasText: 'Reconditioning' });
+  await recon.getByLabel('Item').fill('paint and parts');
+  await recon.getByLabel('$').fill('1,700');
+  await ci.locator('input[name=holdingDays]').fill('60');
+  await ci.locator('input[name=apr]').fill('10');
+  await ci.locator('input[name=expected]').fill('16,499');
+}
+/** AC-2 Vermeer LOW at 16,499 (tests/fixtures/golden.json). */
+export const VERMEER_LOW = { profit: '$4,718.48', roi: '40.05%', total: '$11,780.52', breakEven: '$11,780.52' };

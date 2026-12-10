@@ -41,7 +41,7 @@ export interface Store {
 }
 
 export class StoreError extends Error {
-  constructor(public code: 'retired' | 'cap' | 'too-big' | 'update', message: string) {
+  constructor(public code: 'retired' | 'cap' | 'too-big' | 'update' | 'invalid', message: string) {
     super(message);
   }
 }

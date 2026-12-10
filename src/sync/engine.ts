@@ -1,6 +1,6 @@
 // The sync engine behind the Store (spec AC-14, AC-15, AC-17, AC-20): outbox, reconcile, LWW, guards.
 import { LIMITS } from '../config/limits';
-import { SCHEMA_VERSION, type Body, type Kind, type PlainRecord } from '../domain/schema';
+import { SCHEMA_VERSION, sanitizeBody, type Body, type Kind, type PlainRecord } from '../domain/schema';
 import { decryptDoc, encryptRecord, type VaultCtx } from '../crypto/record';
 import { randomB64url } from '../crypto/b64';
 import { Hlc } from './hlc';
@@ -162,7 +162,10 @@ export class SyncEngine implements Store {
 
   private async queue(kind: Kind, id: string, body: Body | null, deleted: boolean): Promise<void> {
     const version = makeVersion(this.hlc.next(), this.d.deviceId);
-    const plain: PlainRecord = { id, kind, schemaVersion: this.schema, version, deleted, body: deleted ? null : body };
+    // Store exactly what any reader will decode, so the local copy and the synced copy are identical.
+    const clean = deleted ? null : sanitizeBody(kind, JSON.parse(JSON.stringify(body)));
+    if (!deleted && !clean) throw new StoreError('invalid', 'That record isn’t valid and wasn’t saved.');
+    const plain: PlainRecord = { id, kind, schemaVersion: this.schema, version, deleted, body: clean };
     const wire = await encryptRecord(this.d.ctx, plain);
     if (wire.ct.length > LIMITS.ctMaxChars) throw new StoreError('too-big', 'This record is too large to save. Shorten the notes.');
     const stored = this.server.get(id);

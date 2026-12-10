@@ -58,8 +58,13 @@ export function DealView(p: { store: Store; id: string; records: Map<string, Pla
 
 function CalcTab(p: { deal: Deal; save: Save }) {
   const [form, setForm] = useState(p.deal.calc);
+  const [base, setBase] = useState(p.deal.calc);
   const [saved, setSaved] = useState('');
-  useEffect(() => setForm(p.deal.calc), [JSON.stringify(p.deal.calc)]);
+  // A synced change from the other phone replaces the form only while nothing is being typed here.
+  useEffect(() => {
+    if (JSON.stringify(form) === JSON.stringify(base)) setForm(p.deal.calc);
+    setBase(p.deal.calc);
+  }, [JSON.stringify(p.deal.calc)]);
   const dirty = JSON.stringify(form) !== JSON.stringify(p.deal.calc);
   const valid = validateCalc(form).ok;
   return (
