@@ -58,21 +58,23 @@ export function App(p: { frag: FragmentParse }) {
   if (phase.k === 'loading') return <p>Opening…</p>;
   if (phase.k === 'welcome') return <Welcome bad={phase.bad} onLink={async (t) => apply(await adoptPasted(t))} onNew={() => setPhase({ k: 'new', secret: startNewVault() })} />;
   if (phase.k === 'new') {
-    return <NewVault secret={phase.secret} onCancel={() => setPhase({ k: 'welcome', bad: false })} onConfirm={async (pasted) => {
+    // Cancel goes back to whatever this phone had open before (a vault during rotation, or the welcome screen).
+    return <NewVault secret={phase.secret} onCancel={() => { void boot({ kind: 'none' }).then(apply); }} onConfirm={async (pasted) => {
       const v = await confirmNewVault(pasted);
       if (!v) return false;
       await apply({ kind: 'open', vault: v });
       return true;
     }} />;
   }
-  return <Main vault={phase.vault} store={phase.store} notConfigured={phase.notConfigured} update={update} onSwitch={async (t) => apply(await adoptPasted(t))} />;
+  return <Main vault={phase.vault} store={phase.store} notConfigured={phase.notConfigured} update={update} onSwitch={async (t) => apply(await adoptPasted(t))}
+    onNewVault={() => { phase.store.close(); setPhase({ k: 'new', secret: startNewVault() }); }} />;
 }
 
 function standalone(): boolean {
   return matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
-function Main(p: { vault: OpenVault; store: Store; notConfigured: boolean; update: UpdateState; onSwitch: (t: string) => void }) {
+function Main(p: { vault: OpenVault; store: Store; notConfigured: boolean; update: UpdateState; onSwitch: (t: string) => void; onNewVault: () => void }) {
   const s = useStore(p.store);
   const route = useRoute();
   const [err, setErr] = useState('');
@@ -115,7 +117,7 @@ function Main(p: { vault: OpenVault; store: Store; notConfigured: boolean; updat
       {route.s === 'add' && <AddDeal store={p.store} onError={setErr} />}
       {route.s === 'deal' && <DealView store={p.store} id={route.id} records={s.records} onError={setErr} />}
       {route.s === 'pnl' && <Pnl records={s.records} />}
-      {route.s === 'settings' && <Settings vault={p.vault} store={p.store} state={s} notConfigured={p.notConfigured} onSwitchLink={p.onSwitch} update={p.update} />}
+      {route.s === 'settings' && <Settings vault={p.vault} store={p.store} state={s} notConfigured={p.notConfigured} onSwitchLink={p.onSwitch} onNewVault={p.onNewVault} update={p.update} />}
     </div>
   );
 }

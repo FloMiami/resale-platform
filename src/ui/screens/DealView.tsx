@@ -1,5 +1,5 @@
 // One deal: calculator, comps, checklist, emissions and status (spec AC-1, AC-5..AC-10).
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Comp, Deal, PlainRecord } from '../../domain/schema';
 import type { Store } from '../../sync/store';
 import { validateCalc } from '../../money/validate';
@@ -58,13 +58,12 @@ export function DealView(p: { store: Store; id: string; records: Map<string, Pla
 
 function CalcTab(p: { deal: Deal; save: Save }) {
   const [form, setForm] = useState(p.deal.calc);
-  const [base, setBase] = useState(p.deal.calc);
   const [saved, setSaved] = useState('');
   // A synced change from the other phone replaces the form only while nothing is being typed here.
-  useEffect(() => {
-    if (JSON.stringify(form) === JSON.stringify(base)) setForm(p.deal.calc);
-    setBase(p.deal.calc);
-  }, [JSON.stringify(p.deal.calc)]);
+  const touched = useRef(false);
+  const latest = useRef(form);
+  latest.current = form;
+  useEffect(() => { if (!touched.current) setForm(p.deal.calc); }, [JSON.stringify(p.deal.calc)]);
   const dirty = JSON.stringify(form) !== JSON.stringify(p.deal.calc);
   const valid = validateCalc(form).ok;
   return (
@@ -75,13 +74,15 @@ function CalcTab(p: { deal: Deal; save: Save }) {
           <button class="primary" data-testid="save-calc" disabled={!valid} onClick={async () => {
             const basis = { ...p.deal.basis };
             for (const k of ['low', 'expected', 'high'] as const) if (form[k] !== p.deal.calc[k]) basis[k] = 'typed';
-            if (await p.save({ ...p.deal, calc: form, basis })) setSaved('Saved.');
+            const sent = form;
+            // still typing while it saved? then those newer keystrokes stay "touched"
+            if (await p.save({ ...p.deal, calc: sent, basis })) { if (latest.current === sent) touched.current = false; setSaved('Saved.'); }
           }}>Save numbers</button>
-          <button onClick={() => setForm(p.deal.calc)}>Undo</button>
+          <button onClick={() => { touched.current = false; setForm(p.deal.calc); }}>Undo</button>
         </div>
       )}
       {saved && !dirty && <p class="muted" role="status">{saved}</p>}
-      <CalcInputs form={form} onChange={(f) => { setForm(f); setSaved(''); }} listingUrl={p.deal.listingUrl} />
+      <CalcInputs form={form} onChange={(f) => { touched.current = true; setForm(f); setSaved(''); }} listingUrl={p.deal.listingUrl} />
     </div>
   );
 }

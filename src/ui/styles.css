@@ -10,6 +10,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+body { overflow-wrap: anywhere; } /* long unbroken text (links, serials, pasted junk) must never widen the 360 px layout */
 #app { max-width: 640px; margin: 0 auto; padding: 0 14px 96px; }
 h1, h2, h3 { line-height: 1.2; margin: 18px 0 10px; letter-spacing: -0.01em; }
 h1 { font-size: 1.6rem; font-weight: 800; }
@@ -32,7 +33,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > * { flex: 1 1 auto; }
 .stack > * + * { margin-top: 10px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin: 12px 0; }
 .card.tap { width: 100%; text-align: left; display: block; min-height: 64px; }

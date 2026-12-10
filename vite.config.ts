@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => ({
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   define: {
     __TEST_BUILD__: JSON.stringify(mode === 'test'),
-    __EMULATOR_HOST__: JSON.stringify(EMULATOR_HOST),
+    __EMULATOR_HOST__: JSON.stringify(mode === 'test' ? EMULATOR_HOST : ''),
   },
   build: {
     target: 'es2022',

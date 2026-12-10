@@ -11,6 +11,7 @@ export const TEST_PROJECT_ID = 'demo-resale';
 export interface FirebaseTarget { options: FirebaseOptions; emulatorHost: string | null }
 
 export function firebaseTarget(testBuild: boolean = __TEST_BUILD__): FirebaseTarget | null {
-  if (testBuild) return { options: { projectId: TEST_PROJECT_ID, apiKey: 'demo-api-key', appId: 'demo-app' }, emulatorHost: __EMULATOR_HOST__ };
+  // `&& __TEST_BUILD__` lets the production build drop this branch, and the demo values with it.
+  if (testBuild && __TEST_BUILD__) return { options: { projectId: TEST_PROJECT_ID, apiKey: 'demo-api-key', appId: 'demo-app' }, emulatorHost: __EMULATOR_HOST__ };
   return PRODUCTION_FIREBASE ? { options: PRODUCTION_FIREBASE, emulatorHost: null } : null;
 }

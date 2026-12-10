@@ -221,6 +221,8 @@ export class SyncEngine implements Store {
     if (this.isRetired()) throw new StoreError('retired', MESSAGES.retired);
     await this.refresh(); // so the clock passes any newer (possibly vandalized) versions (m6)
     let n = 0;
+    // A backup taken during rotation holds the old vault's "retired" marker; it must never retire the new vault.
+    records = records.filter((r) => r.kind !== 'retired');
     const keep = new Set(records.map((r) => r.id));
     for (const r of records) {
       await this.queue(r.kind, r.id, r.body, false);
@@ -242,6 +244,7 @@ export class SyncEngine implements Store {
     if (this.isRetired()) throw new StoreError('retired', MESSAGES.retired);
     let n = 0;
     for (const r of records) {
+      if (r.kind === 'retired') continue; // see restore()
       const cur = this.current(r.id);
       if (cur && compareVersions(r.version, cur.version) <= 0) continue;
       this.hlc.observe(versionTime(r.version));
