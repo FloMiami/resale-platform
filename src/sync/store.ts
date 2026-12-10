@@ -33,13 +33,15 @@ export interface Store {
   retire(): Promise<void>;
   /** Fresh versions for every given record so they win over anything newer on the server (restore). */
   restore(records: { id: string; kind: Kind; body: Body }[], tombstoneOthers: boolean): Promise<number>;
+  /** Import "merge": applies file records whose version is newer; returns how many. */
+  merge(records: PlainRecord[]): Promise<number>;
   /** Reads every record from the server (or cache when offline), so the clock passes them. */
   refresh(): Promise<void>;
   close(): void;
 }
 
 export class StoreError extends Error {
-  constructor(public code: 'retired' | 'cap' | 'too-big' | 'update', message: string) {
+  constructor(public code: 'retired' | 'cap' | 'too-big' | 'update' | 'invalid', message: string) {
     super(message);
   }
 }
@@ -50,7 +52,9 @@ export class RemoteError extends Error {
   }
 }
 
-export interface RemoteSnapshot { docs: { id: string; data: unknown }[]; fromCache: boolean; hasPendingWrites: boolean }
+export interface RemoteSnapshot {
+  /** `pending`: this doc is the SDK's own unacknowledged local write, not the server's copy. */
+  docs: { id: string; data: unknown; pending?: boolean }[]; fromCache: boolean; hasPendingWrites: boolean }
 
 /** Everything the engine needs from the backend. Firestore implements it; tests use an in-memory server. */
 export interface Remote {

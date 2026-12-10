@@ -1,6 +1,6 @@
 // The sync engine behind the Store (spec AC-14, AC-15, AC-17, AC-20): outbox, reconcile, LWW, guards.
 import { LIMITS } from '../config/limits';
-import { SCHEMA_VERSION, type Body, type Kind, type PlainRecord } from '../domain/schema';
+import { SCHEMA_VERSION, sanitizeBody, type Body, type Kind, type PlainRecord } from '../domain/schema';
 import { decryptDoc, encryptRecord, type VaultCtx } from '../crypto/record';
 import { randomB64url } from '../crypto/b64';
 import { Hlc } from './hlc';
@@ -93,12 +93,16 @@ export class SyncEngine implements Store {
     // snapshot can be older than a write the server already confirmed to us. Decrypt first, then
     // merge into the live map (it may have changed while we awaited).
     const decoded: PlainRecord[] = [];
-    for (const { id, data } of s.docs) {
+    for (const { id, data, pending } of s.docs) {
+      // Our own unacknowledged write is not the server's copy (the outbox already shows it); treating it
+      // as confirmed would drop the item if the server later refuses it.
+      if (pending) continue;
       const rec = await this.decode(id, data);
       if (rec) decoded.push(rec);
     }
     mergeRecords(this.server, decoded);
     if (!s.fromCache && this.vault === 'unknown') this.vault = 'ok';
+    if (!s.fromCache && !s.hasPendingWrites) await this.confirmFromSnapshot();
     this.emit();
   }
 
@@ -116,6 +120,20 @@ export class SyncEngine implements Store {
     }
     if (typeof w?.version === 'string' && typeof w?.ct === 'string') this.decrypted.set(id, { version: w.version, ct: w.ct, rec });
     return rec;
+  }
+
+  /** A server snapshot (not from cache, no pending writes) that shows an item's exact version confirms
+   *  it, even when another tab did the flushing. Items another tab already removed from the shared
+   *  outbox leave this tab's memory too. */
+  private async confirmFromSnapshot() {
+    const before = [...this.items.values()];
+    const stored = new Map((await this.d.outbox.all()).map((i) => [i.id, i]));
+    for (const i of before) {
+      if (this.items.get(i.id) !== i) continue; // changed meanwhile: the next pass decides
+      const srv = this.server.get(i.id);
+      if (srv && srv.version === i.version && i.state !== 'replaced') await this.done(i);
+      else if (!stored.has(i.id)) this.items.delete(i.id);
+    }
   }
 
   private onListenError(e: RemoteError) {
@@ -144,7 +162,10 @@ export class SyncEngine implements Store {
 
   private async queue(kind: Kind, id: string, body: Body | null, deleted: boolean): Promise<void> {
     const version = makeVersion(this.hlc.next(), this.d.deviceId);
-    const plain: PlainRecord = { id, kind, schemaVersion: this.schema, version, deleted, body: deleted ? null : body };
+    // Store exactly what any reader will decode, so the local copy and the synced copy are identical.
+    const clean = deleted ? null : sanitizeBody(kind, JSON.parse(JSON.stringify(body)));
+    if (!deleted && !clean) throw new StoreError('invalid', 'That record isn’t valid and wasn’t saved.');
+    const plain: PlainRecord = { id, kind, schemaVersion: this.schema, version, deleted, body: clean };
     const wire = await encryptRecord(this.d.ctx, plain);
     if (wire.ct.length > LIMITS.ctMaxChars) throw new StoreError('too-big', 'This record is too large to save. Shorten the notes.');
     const stored = this.server.get(id);
@@ -152,7 +173,9 @@ export class SyncEngine implements Store {
     const item: OutboxItem = { id, version, wire, plain, state };
     await this.d.outbox.put(item);
     this.items.set(id, item);
-    if (this.d.remote.writeLocal) void this.d.remote.writeLocal(id, wire).catch(() => undefined);
+    // Hand it to the SDK's offline queue right away, but only when nothing blocks it: an 'update' item
+    // must never reach the server, and the queue would send it on the next launch.
+    if (state === 'pending' && this.d.remote.writeLocal) void this.d.remote.writeLocal(id, wire).catch(() => undefined);
     this.emit();
     void this.sync('write');
   }
@@ -211,6 +234,25 @@ export class SyncEngine implements Store {
         }
       }
     }
+    return n;
+  }
+
+  /** Import "merge": a file record wins only where its version is newer (C-5). Returns the count applied. */
+  async merge(records: PlainRecord[]): Promise<number> {
+    if (this.isRetired()) throw new StoreError('retired', MESSAGES.retired);
+    let n = 0;
+    for (const r of records) {
+      const cur = this.current(r.id);
+      if (cur && compareVersions(r.version, cur.version) <= 0) continue;
+      this.hlc.observe(versionTime(r.version));
+      const wire = await encryptRecord(this.d.ctx, r);
+      const item: OutboxItem = { id: r.id, version: r.version, wire, plain: r, state: this.vault === 'waiting' ? 'waiting' : 'pending' };
+      await this.d.outbox.put(item);
+      this.items.set(r.id, item);
+      n++;
+    }
+    this.emit();
+    void this.sync('write');
     return n;
   }
 
@@ -284,6 +326,7 @@ export class SyncEngine implements Store {
   }
 
   private async flushOnce(reason: Reason): Promise<void> {
+    if (!this.d.remote.isOnline()) return; // the reconnect event brings us back; never hang on a dead network
     // Other tabs share the outbox; always start from storage.
     for (const i of await this.d.outbox.all()) {
       const mine = this.items.get(i.id);

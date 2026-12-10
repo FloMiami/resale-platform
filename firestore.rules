@@ -28,7 +28,8 @@ service cloud.firestore {
       allow get, list: if vaultOk(vaultId);
       allow create: if vaultOk(vaultId) && validRecord(request.resource.data);
       allow update: if vaultOk(vaultId) && validRecord(request.resource.data)
-        && request.resource.data.version > resource.data.version;
+        && request.resource.data.version > resource.data.version
+        && request.resource.data.schemaVersion >= resource.data.schemaVersion;
       allow delete: if false;
     }
   }

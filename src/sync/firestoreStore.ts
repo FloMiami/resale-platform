@@ -3,7 +3,7 @@
 import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
 import {
   collection, connectFirestoreEmulator, doc, getDocFromServer, getDocsFromServer, initializeFirestore, onSnapshot,
-  persistentLocalCache, persistentMultipleTabManager, setDoc, type Firestore, type FirestoreError,
+  persistentLocalCache, persistentMultipleTabManager, setDoc, waitForPendingWrites, type Firestore, type FirestoreError,
 } from 'firebase/firestore';
 import type { FirebaseTarget } from '../config/firebase';
 import type { WireDoc } from '../crypto/record';
@@ -41,7 +41,17 @@ export class FirestoreRemote implements Remote {
 
   async getServer(id: string) {
     try {
-      const s = await getDocFromServer(this.ref(id));
+      let s = await getDocFromServer(this.ref(id));
+      if (s.metadata.hasPendingWrites) {
+        // The SDK overlays its own queued write on server reads. Only the server's answer counts as a
+        // confirmation, so let the queue settle (acked or refused), then read again.
+        await Promise.race([
+          waitForPendingWrites(this.db),
+          new Promise((_, rej) => setTimeout(() => rej({ code: 'deadline-exceeded' }), 20_000)),
+        ]);
+        s = await getDocFromServer(this.ref(id));
+        if (s.metadata.hasPendingWrites) throw { code: 'unavailable' };
+      }
       return s.exists() ? { exists: true as const, data: s.data() } : { exists: false as const };
     } catch (e) {
       throw toRemoteError(e);
@@ -74,7 +84,7 @@ export class FirestoreRemote implements Remote {
   listen(onSnap: (s: RemoteSnapshot) => void, onError: (e: RemoteError) => void) {
     return onSnapshot(this.col(), { includeMetadataChanges: true }, (snap) => {
       const fromCache = snap.metadata.fromCache;
-      onSnap({ docs: snap.docs.map((d) => ({ id: d.id, data: d.data() })), fromCache, hasPendingWrites: snap.metadata.hasPendingWrites });
+      onSnap({ docs: snap.docs.map((d) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites })), fromCache, hasPendingWrites: snap.metadata.hasPendingWrites });
       if (this.wasCache && !fromCache) this.onlineFns.forEach((f) => f()); // reconnected to the server
       this.wasCache = fromCache;
     }, (e) => onError(toRemoteError(e)));

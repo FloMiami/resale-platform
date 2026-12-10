@@ -30,9 +30,10 @@ self.addEventListener('fetch', (event) => {
   const scope = new URL(self.registration.scope);
   if (!url.pathname.startsWith(scope.pathname)) return;
   if (req.mode === 'navigate') {
-    // App shell: the cached index for the scope root, ignoring any query string.
-    event.respondWith(caches.match(scope.href, { cacheName: CACHE }).then((hit) => hit || fetch(req)));
+    // App shell: the cached index for the scope root, ignoring any query string. ignoreVary: module
+    // scripts are requested with an Origin header that the precache request didn't send.
+    event.respondWith(caches.match(scope.href, { cacheName: CACHE, ignoreVary: true }).then((hit) => hit || fetch(req)));
     return;
   }
-  event.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then((hit) => hit || fetch(req)));
+  event.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)));
 });

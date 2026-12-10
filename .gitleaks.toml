@@ -1,0 +1,9 @@
+# gitleaks config: the default rules, plus one allowlisted file.
+# src/crypto/vectors.json holds the PUBLIC test-only vault secret (bytes 0x00..0x1f), used by the
+# crypto known-answer tests and the emulator. Its hash is never listed in the deployed firestore.rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "public test vectors"
+paths = ['''^src/crypto/vectors\.json$''']
