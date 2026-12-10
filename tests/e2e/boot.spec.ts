@@ -18,9 +18,9 @@ test('fragment_stripped_before_firebase', async ({ page }) => {
   page.on('request', (r) => { if (r.url().startsWith('http://127.0.0.1:8080/')) net.push(page.url() + ' ' + r.url()); });
   await openApp(page);
   await expect(page.getByTestId('pending')).toHaveText(/All synced/, { timeout: 20_000 });
+  await expect.poll(() => net.length).toBeGreaterThan(0);
   expect(seen.length).toBe(1);
   for (const s of [...seen, ...net]) expect(s).not.toContain('#');
-  expect(net.length).toBeGreaterThan(0);
 });
 
 test('no_key_no_network', async ({ page, requests }) => {
