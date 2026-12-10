@@ -1,0 +1,19 @@
+{
+  "_source": "spec.md AC-2 (rev ba962671dbdf). Never edit to match code.",
+  "vermeer": {
+    "LOW":  { "hammer": "6900", "taxPercent": null, "haul": "1750", "inspection": "550", "recon": "1700",
+              "premium": "690.00", "tax": "0.00", "interest": "190.52", "total": "11780.52",
+              "sales": { "16499": ["4718.48", "40.05%"], "17900": ["6119.48", "51.95%"], "12000": ["219.48", "1.86%"] },
+              "cons15": { "sellCost": "2474.85", "profit": "2243.63", "roi": "19.05%", "breakEven": "13859.43" } },
+    "HIGH": { "hammer": "6900", "taxPercent": "10.25", "haul": "2500", "inspection": "550", "recon": "2700",
+              "premium": "690.00", "tax": "777.98", "interest": "232.08", "total": "14350.06",
+              "sales": { "16499": ["2148.94", "14.98%"], "17900": ["3549.94", "24.74%"], "12000": ["-2350.06", "-16.38%"] },
+              "cons15": { "sellCost": "2474.85", "profit": "-325.91", "roi": "-2.27%", "breakEven": "16882.42" } }
+  },
+  "friend": {
+    "a": { "taxPercent": null, "recon": "1700", "premium": "1500.00", "tax": "0.00", "interest": "336.99", "total": "20836.99", "profit": "4163.01", "roi": "19.98%" },
+    "b": { "taxPercent": "10.25", "recon": "1700", "premium": "1500.00", "tax": "1691.25", "interest": "364.79", "total": "22556.04", "profit": "2443.96", "roi": "10.84%" },
+    "c": { "taxPercent": "10.25", "recon": "3700", "premium": "1500.00", "tax": "1691.25", "interest": "397.66", "total": "24588.91", "profit": "411.09", "roi": "1.67%" }
+  },
+  "wholeBand": { "total": "18200.00", "at19999.99": "199.99", "at20000.00": "-200.00", "breakEven": "20222.22", "notThis": "19782.61" }
+}

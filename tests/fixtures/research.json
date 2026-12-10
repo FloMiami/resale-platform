@@ -1,0 +1,4 @@
+{
+  "_source": "python3 research/flip_calc.py, run once by hand on 2026-12-09 and frozen. CI never runs Python. Compared within $0.02.",
+  "vermeer_low_16499": { "hammer": 6900, "buyers_premium": 690.0, "tax": 0.0, "haul": 1750, "inspection": 550, "recon": 1700, "interest": 190.52, "total_cost": 11780.52, "sale": 16499, "selling_fee": 0, "profit": 4718.48, "roi": 0.4005 }
+}
