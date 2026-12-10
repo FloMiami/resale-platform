@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, setDoc, type Firestore } from 'firebase/firestore';
 import { createHash } from 'node:crypto';
-import V from '../../src/crypto/vectors.json';
+import V from '../../src/crypto/vectors.json' with { type: 'json' };
 import { PROJECT, rulesWith } from './helpers';
 
 const OTHER_VAULT = 'otherVaultIdNotAllowed00000000000000000000';

@@ -1,6 +1,6 @@
 import { deriveEncKey, deriveVaultId } from '../../src/crypto/hkdf';
 import { fromB64url, randomB64url } from '../../src/crypto/b64';
-import V from '../../src/crypto/vectors.json';
+import V from '../../src/crypto/vectors.json' with { type: 'json' };
 import { SyncEngine, type EngineDeps } from '../../src/sync/engine';
 import { FakeRemote, FakeServer } from '../../src/sync/fakeStore';
 import { memoryKV } from '../../src/sync/kv';

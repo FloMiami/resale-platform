@@ -214,6 +214,25 @@ export class SyncEngine implements Store {
     return n;
   }
 
+  /** Import "merge": a file record wins only where its version is newer (C-5). Returns the count applied. */
+  async merge(records: PlainRecord[]): Promise<number> {
+    if (this.isRetired()) throw new StoreError('retired', MESSAGES.retired);
+    let n = 0;
+    for (const r of records) {
+      const cur = this.current(r.id);
+      if (cur && compareVersions(r.version, cur.version) <= 0) continue;
+      this.hlc.observe(versionTime(r.version));
+      const wire = await encryptRecord(this.d.ctx, r);
+      const item: OutboxItem = { id: r.id, version: r.version, wire, plain: r, state: this.vault === 'waiting' ? 'waiting' : 'pending' };
+      await this.d.outbox.put(item);
+      this.items.set(r.id, item);
+      n++;
+    }
+    this.emit();
+    void this.sync('write');
+    return n;
+  }
+
   // ---------- reconcile ----------
   async sync(reason: Reason): Promise<void> {
     if (this.flushing) {

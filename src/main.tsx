@@ -1,7 +1,7 @@
-import './boot/first';
+// Entry. boot/first.ts must stay the first import: it strips the key from the URL before anything else.
+import { bootFragment } from './boot/first';
 import { render } from 'preact';
+import { App } from './app';
+import './ui/styles.css';
 
-function App() {
-  return <main><h1>Flip Tracker</h1><p>Setting up.</p></main>;
-}
-render(<App />, document.getElementById('app')!);
+render(<App frag={bootFragment} />, document.getElementById('app')!);

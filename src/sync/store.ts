@@ -33,6 +33,8 @@ export interface Store {
   retire(): Promise<void>;
   /** Fresh versions for every given record so they win over anything newer on the server (restore). */
   restore(records: { id: string; kind: Kind; body: Body }[], tombstoneOthers: boolean): Promise<number>;
+  /** Import "merge": applies file records whose version is newer; returns how many. */
+  merge(records: PlainRecord[]): Promise<number>;
   /** Reads every record from the server (or cache when offline), so the clock passes them. */
   refresh(): Promise<void>;
   close(): void;

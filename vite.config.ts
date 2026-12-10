@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { readFileSync } from 'node:fs';
-import { cspFor, PROD_FIRESTORE_ORIGIN } from './src/config/csp';
+import { cspFor, PROD_FIRESTORE_ORIGIN } from './src/config/csp.ts';
 
 const EMULATOR_HOST = process.env.EMULATOR_HOST ?? '127.0.0.1:8080';
 
@@ -45,5 +45,6 @@ export default defineConfig(({ mode }) => ({
     sourcemap: false,
     modulePreload: { polyfill: false },
     assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 800,
   },
 }));
