@@ -1,0 +1,35 @@
+rules_version = '2';
+// Spec AC-13. Only /v/{vaultId}/r/{recordId} matches; there is no root or collection-group match.
+// A vault is usable only when sha256(vaultId), as uppercase hex, is listed in allowedVaults().
+// The founder adds a hash here (runbook step 5) and deploys these rules by hand. Hashes reveal nothing.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedVaults() {
+      // At most 2 hashes, so a rotation can overlap. Example line (no quotes inside): 'ABC...123',
+      return [
+        // VAULT_HASHES (keep this marker line)
+      ];
+    }
+    function vaultOk(vaultId) {
+      return hashing.sha256(vaultId).toHexString() in allowedVaults();
+    }
+    function validRecord(d) {
+      return d.keys().hasOnly(['kind', 'schemaVersion', 'version', 'updatedAt', 'deleted', 'ct'])
+        && d.keys().hasAll(['kind', 'schemaVersion', 'version', 'updatedAt', 'deleted', 'ct'])
+        && d.kind is string && d.kind.size() <= 16
+        && d.schemaVersion is int && d.schemaVersion >= 1
+        && d.version is string && d.version.matches('^[0-9]{15}-[A-Za-z0-9_-]{22}$')
+        && d.updatedAt is int && d.updatedAt == int(d.version.split('-')[0])
+        && d.updatedAt <= request.time.toMillis() + 300000
+        && d.deleted is bool
+        && d.ct is string && d.ct.size() <= 65536;
+    }
+    match /v/{vaultId}/r/{recordId} {
+      allow get, list: if vaultOk(vaultId);
+      allow create: if vaultOk(vaultId) && validRecord(request.resource.data);
+      allow update: if vaultOk(vaultId) && validRecord(request.resource.data)
+        && request.resource.data.version > resource.data.version;
+      allow delete: if false;
+    }
+  }
+}

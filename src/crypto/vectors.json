@@ -1,0 +1,18 @@
+{
+ "_note": "TEST-ONLY vectors. The secret is public and must never be used for a real vault.",
+ "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+ "hkdf_enc_v1_hex": "4a46c6f8cb6e237d7a2d39b5d2fc6fe5f7707e66fe5c1aeefbef5f789c68ffa1",
+ "vault_id": "ilOpSCwr3PNByU-yZ20BK8jCqrIhNuP4njRpAw6dZ1M",
+ "vault_hash_upper": "38A0D819AE3AB4E8961562DF38F1984C5930C1AE82CC08AD22C2051EAE453F09",
+ "record": {
+  "recordId": "AAECAwQFBgcICQoLDA0ODw",
+  "kind": "deal",
+  "schemaVersion": 1,
+  "version": "001765300000000-ZGV2aWNlLWlkLWZvci10ZQ",
+  "deleted": false
+ },
+ "aad_hex": "0000002b696c4f705343777233504e4279552d795a3230424b386a43717249684e7550346e6a5270417736645a314d0000001641414543417751464267634943516f4c4441304f4477000000046465616c0000000131000000263030313736353330303030303030302d5a47563261574e6c4c576c6b4c575a76636931305a510000000130",
+ "iv_hex": "000102030405060708090a0b",
+ "body_json": "{\"makeModel\":\"Test vector only\"}",
+ "ct": "AAECAwQFBgcICQoLjDWyk8LWDDN2IcxGjp_naa51kPMNgHIFtdA_S0x_4i93CpIMB4L1IbU6m41ijAzi"
+}
