@@ -14,19 +14,10 @@ test('fragment_stripped_before_firebase', async ({ page }) => {
     seen.push('chunk:' + (await page.evaluate(() => location.href)));
     await route.continue();
   });
-  await page.addInitScript(() => {
-    const log = ((window as unknown as { __net: string[] }).__net = [] as string[]);
-    const open = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, ...a: unknown[]) {
-      log.push(location.href);
-      return (open as (...x: unknown[]) => void).apply(this, a);
-    } as typeof open;
-    const f = window.fetch;
-    window.fetch = (...a: Parameters<typeof fetch>) => { log.push(location.href); return f(...a); };
-  });
+  const net: string[] = [];
+  page.on('request', (r) => { if (r.url().startsWith('http://127.0.0.1:8080/')) net.push(page.url() + ' ' + r.url()); });
   await openApp(page);
   await expect(page.getByTestId('pending')).toHaveText(/All synced/, { timeout: 20_000 });
-  const net = await page.evaluate(() => (window as unknown as { __net: string[] }).__net);
   expect(seen.length).toBe(1);
   for (const s of [...seen, ...net]) expect(s).not.toContain('#');
   expect(net.length).toBeGreaterThan(0);

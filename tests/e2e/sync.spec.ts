@@ -52,7 +52,6 @@ test('hlc_advances_past_seen: a phone with a slow clock still writes a newer ver
 });
 
 test('delete_tombstone_wins_if_newer', async ({ browser }) => {
-  console.log('DBG start', (await rawDocs()).length);
   const a = await phone(browser);
   const b = await phone(browser);
   const id = await engine(a.page).put('deal', null, deal('to delete'));

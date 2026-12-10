@@ -19,15 +19,6 @@ export async function serverDocs(): Promise<{ id: string; fields: Record<string,
   return (j.documents ?? []).map((d) => ({ id: d.name.split('/').pop()!, fields: d.fields }));
 }
 
-export const test = base.extend<{ requests: Request[] }>({
-  requests: async ({ page }, use) => {
-    const reqs: Request[] = [];
-    page.on('request', (r) => reqs.push(r));
-    await use(reqs);
-  },
-});
-test.beforeEach(async () => clearServer());
-
 // Extra "phones" a test opens; closed after it so none keeps syncing into the next test.
 const opened: BrowserContext[] = [];
 export async function newPhone(browser: Browser): Promise<BrowserContext> {
@@ -36,8 +27,20 @@ export async function newPhone(browser: Browser): Promise<BrowserContext> {
   return c;
 }
 export function track(c: BrowserContext) { opened.push(c); return c; }
-test.afterEach(async () => {
-  await Promise.all(opened.splice(0).map((c) => c.close().catch(() => undefined)));
+
+// Auto fixtures, not hooks: a hook declared in this shared module attaches only to the first spec
+// file that imports it, so other files ran without a clean server.
+export const test = base.extend<{ requests: Request[]; isolate: void }>({
+  isolate: [async ({}, use) => {
+    await clearServer();
+    await use();
+    await Promise.all(opened.splice(0).map((c) => c.close().catch(() => undefined)));
+  }, { auto: true }],
+  requests: async ({ page }, use) => {
+    const reqs: Request[] = [];
+    page.on('request', (r) => reqs.push(r));
+    await use(reqs);
+  },
 });
 export { expect };
 
