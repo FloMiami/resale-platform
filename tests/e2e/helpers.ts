@@ -128,3 +128,36 @@ export function engine(page: Page) {
     state: () => page.evaluate(() => { const s = (window as any).__engine.getState(); return { pending: s.pending, status: s.status, replaced: s.replaced.length, unsynced: s.unsynced.length, count: s.records.size }; }),
   };
 }
+
+/** Visits every screen with content on it (a deal with a listing link and a comp), calling `at` on each. */
+export async function sweepScreens(page: Page, at: (name: string) => Promise<void>) {
+  await page.goto(BASE);
+  await expect(page.getByTestId('start-vault')).toBeVisible();
+  await at('welcome');
+  await page.goto('about:blank'); // a fragment-only change would not reload the app
+  await openApp(page);
+  await at('home-empty');
+  await page.getByTestId('add-deal').click();
+  await page.locator('details summary', { hasText: 'More details' }).click();
+  await at('add');
+  await page.getByTestId('type-chipper').click();
+  await page.locator('input[name=makeModel]').fill('Vermeer BC1000XL');
+  await page.locator('input[name=bid]').fill('6,900');
+  await page.locator('input[name=listingUrl]').fill('https://www.example.com/lot/1');
+  await page.getByTestId('save-deal').click();
+  await expect(page.getByTestId('deal-title')).toBeVisible();
+  await at('deal-calc');
+  await page.getByTestId('tab-comps').click();
+  await at('deal-comps');
+  await page.getByTestId('tab-check').click();
+  await at('deal-check');
+  await page.getByTestId('tab-status').click();
+  await at('deal-status');
+  await page.getByTestId('nav-home').click();
+  await at('home');
+  await page.getByTestId('nav-pnl').click();
+  await at('pnl');
+  await page.getByTestId('nav-settings').click();
+  await page.getByTestId('show-qr').click();
+  await at('settings');
+}

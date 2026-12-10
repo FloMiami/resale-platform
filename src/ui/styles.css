@@ -44,7 +44,8 @@ label.field { display: block; margin: 10px 0; }
 label.field > span { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 4px; }
 input, select, textarea { width: 100%; min-height: var(--tap); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0d0e10; color: var(--text); font: inherit; }
 textarea { min-height: 96px; }
-input[type="checkbox"], input[type="radio"] { width: 26px; min-height: 26px; accent-color: var(--accent); }
+input[type="checkbox"], input[type="radio"] { width: 44px; height: 44px; min-height: 44px; margin: 0; flex: none; accent-color: var(--accent); }
+label.row { min-height: 48px; }
 .err { color: var(--loss); font-size: 0.9rem; margin-top: 4px; }
 .tag { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
 .tag.sold { background: #10352c; border-color: #2c6b5b; color: var(--gain); }

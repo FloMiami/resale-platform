@@ -41,7 +41,7 @@ export function DealView(p: { store: Store; id: string; records: Map<string, Pla
       {deal.auctionEnd && <p class="muted">Auction ends {deal.auctionEnd} {deal.auctionTz}</p>}
       <div class="chips" role="tablist">
         {([['calc', 'Calculator'], ['comps', `Comps (${comps.length})`], ['check', 'Checklist'], ['status', 'Status']] as const).map(([k, l]) => (
-          <button role="tab" aria-pressed={tab === k ? 'true' : 'false'} onClick={() => setTab(k)}>{l}</button>
+          <button role="tab" aria-selected={tab === k ? 'true' : 'false'} aria-pressed={tab === k ? 'true' : 'false'} data-testid={`tab-${k}`} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
       {tab === 'calc' && <CalcTab deal={deal} save={save} />}
