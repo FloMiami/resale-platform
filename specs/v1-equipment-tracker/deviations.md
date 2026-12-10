@@ -1,0 +1,12 @@
+# Deviations from plan.md (rev 8e12fb9e3c33) and spec.md (rev ba962671dbdf)
+
+Each entry: what the plan or spec said, what was done, why it's the closest faithful option.
+
+1. **CI runs on GitHub Actions (plan T0, T8a, T19).** The available GitHub token had no `workflow` scope, so pushes touching `.github/workflows/` were refused. The workflows were staged in `docs/ci/` and every PR was merged on local runs of the plan's exact commands, with the evidence in the PR body. Once the scope is granted, the files move to `.github/workflows/` unchanged.
+2. **Sync e2e tests landed with the screens PR, not with T8a/T8b.** The `sync` and `sync-guards` e2e tests drive the real app (`window.__engine`, test build only), so they need the boot and screens code from T9–T16. T8a/T8b were merged with unit tests against the in-memory server, plus rules tests on the emulator. The emulator e2e tests then landed in the T9–T16 PR and found real bugs, which were fixed there (see `docs/SECURITY.md`, findings F-1 to F-4).
+3. **Preset "read from page" flag (AC-3).** The flag is named `readFromPage`. Ritchie Bros bands are `readFromPage: false`, so the UI labels them unverified until the founder checks a live lot page.
+4. **Test vault allowlisting.** The deployed `firestore.rules` lists no vault hashes (none exists yet). Tests replace the marker line `// VAULT_HASHES (keep this marker line)` with the test vector's hash, in memory, for the emulator only.
+5. **Extra server rule: no schemaVersion downgrade (AC-17).** The spec puts the schema guard in the client. The Firestore SDK's offline queue can still send a write the client later refuses, after a restart. So the rules also refuse an update that lowers `schemaVersion` (`rules_no_schema_downgrade`). This is stricter than the spec, not looser.
+6. **Checkbox size.** To meet "tap targets >= 44 px" (AC-18), checkboxes are drawn at 44 × 44 px rather than wrapping them in larger labels.
+7. **`npm run test:e2e -- preview` (T19)** is a Playwright project in the main config, not a separate config. It serves the production build with `vite preview` on port 4174 while the test build runs on 4173. Playwright starts and stops both servers.
+8. **Frame-buster test origin.** In the local test, the framing page is another page on the same host, because Chromium's private-network rules block a public test origin from framing 127.0.0.1. The check holds either way: the app stays hidden whenever `top !== self`. The live site was also checked from a cross-origin framer (see the final report).

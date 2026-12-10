@@ -55,6 +55,7 @@ test('a11y_contrast + tap_target_size on every screen', async ({ page }) => {
   const small: string[] = [];
   const contrast: string[] = [];
   await sweepScreens(page, async (name) => {
+    if (process.env.SHOTS) await page.screenshot({ path: `docs/screenshots/${name}.png`, fullPage: false });
     const r = await new AxeBuilder({ page }).withRules(['color-contrast', 'button-name', 'label', 'link-name', 'image-alt']).analyze();
     for (const v of r.violations) for (const n of v.nodes) contrast.push(`${name}: ${v.id} ${n.target.join(' ')}`);
     const bad = await page.evaluate(() => {
@@ -95,6 +96,8 @@ test('update_prompt_shown', async ({ page }) => {
     writeFileSync(file, orig.replace(/const BUILD_ID = '([^']+)'/, "const BUILD_ID = '$1-next'")); // "a new build is deployed"
     await page.reload(); // every launch checks for an update
     await expect(page.getByTestId('update-prompt')).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('nav-settings').click();
+    await expect(page.getByTestId('update-reload')).toBeVisible(); // also offered in Settings
     const nav = page.waitForEvent('framenavigated');
     await page.getByTestId('update-prompt-reload').click();
     await nav;
