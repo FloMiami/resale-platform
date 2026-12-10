@@ -52,6 +52,13 @@ Review: an adversarial pass (plan T17) against the running app, the Firestore em
   - Fix: the engine stores sanitized bodies, and the form only adopts remote changes while nothing is being typed.
   - Test: `deal › disclaimer_present`.
 
+- **F-7 (low, layout): long text broke the 360 px layout.** Long unbroken text, such as a pasted payload, a serial number or a link, widened the layout and covered buttons.
+  - Fix: `overflow-wrap: anywhere` and `minmax(0, 1fr)` grids.
+  - Test: `security › xss_escape_matrix` asserts no horizontal overflow.
+- **F-8 (integrity, medium): a rotation restore retired the new vault.** The export taken in runbook (b) step 3 contains the old vault's `retired` marker, and restoring or merging it would have retired the new vault at once.
+  - Fix: restore and merge skip `retired` records (`engine.ts`).
+  - Test: `vault › runbook (b)`.
+
 ## Open items and residual risk
 1. **No `frame-ancestors` and no response headers.** GitHub Pages can't set headers, and a `<meta>` CSP can't carry `frame-ancestors`. The JS frame-buster plus CSS hiding is the control. A framed copy shows nothing, but it still loads.
 2. **A vault-ID holder can vandalize.** Anyone who learns the vault ID (it's derived from the secret, so in practice someone with the link) can write junk that fails authentication, or tombstones. The app ignores junk and keeps the last good copy. Restore (runbook) rewrites from a backup. Rotation is the fix for a leaked link.

@@ -35,6 +35,7 @@ export const test = base.extend<{ requests: Request[]; isolate: void }>({
     await clearServer();
     await use();
     await Promise.all(opened.splice(0).map((c) => c.close().catch(() => undefined)));
+    if (rulesChanged) { await allowHashes([]); rulesChanged = false; }
   }, { auto: true }],
   requests: async ({ page }, use) => {
     const reqs: Request[] = [];
@@ -80,10 +81,12 @@ async function admin(): Promise<RulesTestEnvironment> {
   return env;
 }
 /** Re-loads the rules with extra allowed hashes (the vault-enable step of runbook (a), emulator only). */
-export async function allowHashes(extra: string[]) {
+let rulesChanged = false;
+export async function allowHashes(extra: string[], keepTestVault = true) {
+  rulesChanged = extra.length > 0 || !keepTestVault;
   const r = await fetch(`${EMU}/emulator/v1/projects/${PROJECT}:securityRules`, {
     method: 'PUT',
-    body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rulesWith([V.vault_hash_upper, ...extra]) }] } }),
+    body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rulesWith(keepTestVault ? [V.vault_hash_upper, ...extra] : extra) }] } }),
   });
   if (!r.ok) throw new Error('rules load failed ' + r.status);
 }

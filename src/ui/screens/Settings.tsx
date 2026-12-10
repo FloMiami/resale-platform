@@ -4,7 +4,7 @@ import type { OpenVault } from '../../boot/vault';
 import type { Store, StoreState } from '../../sync/store';
 import { exportFileName, exportJson, parseImport } from '../../sync/backup';
 import { MESSAGES } from '../../sync/outbox';
-import { Banner } from '../components';
+import { Banner, Field } from '../components';
 import { QrCanvas, Scanner } from '../Qr';
 
 export const NOTES = {
@@ -13,7 +13,7 @@ export const NOTES = {
   lose: 'Lose every copy of this link and the data is gone for good.',
 };
 
-export function Settings(p: { vault: OpenVault; store: Store; state: StoreState; notConfigured: boolean; onSwitchLink: (t: string) => void; update: { ready: boolean; apply: () => void } }) {
+export function Settings(p: { vault: OpenVault; store: Store; state: StoreState; notConfigured: boolean; onSwitchLink: (t: string) => void; onNewVault: () => void; update: { ready: boolean; apply: () => void } }) {
   const [showQr, setShowQr] = useState(false);
   const [scan, setScan] = useState(false);
   const [msg, setMsg] = useState('');
@@ -21,6 +21,7 @@ export function Settings(p: { vault: OpenVault; store: Store; state: StoreState;
   const [typed, setTyped] = useState('');
   const [tombstone, setTombstone] = useState(false);
   const [retireTyped, setRetireTyped] = useState('');
+  const [linkText, setLinkText] = useState('');
   const say = (m: string) => setMsg(m);
   return (
     <div>
@@ -36,6 +37,8 @@ export function Settings(p: { vault: OpenVault; store: Store; state: StoreState;
         <button data-testid="show-qr" onClick={() => setShowQr(!showQr)}>{showQr ? 'Hide QR' : 'Show QR'}</button>
         {showQr && <><QrCanvas text={p.vault.link} /><p class="muted">Scan this with the other phone. Don’t screenshot or text it.</p></>}
         <button data-testid="scan-qr" onClick={() => setScan(true)}>Scan QR (open a different link)</button>
+        <Field label="Or paste a different link" name="switchLink" value={linkText} onInput={setLinkText} placeholder="https://…#k=…" />
+        <button data-testid="switch-open" disabled={!linkText.trim()} onClick={() => p.onSwitchLink(linkText)}>Open that link</button>
         {scan && <Scanner onText={(t) => { setScan(false); p.onSwitchLink(t); }} onClose={() => setScan(false)} />}
         <p class="muted">{NOTES.homeScreen}</p>
       </div>
@@ -107,6 +110,8 @@ export function Settings(p: { vault: OpenVault; store: Store; state: StoreState;
         <p>Retiring writes a signed “retired” record. Both phones stop making edits here and show “{MESSAGES.retired}” Follow runbook (b) in docs/runbooks.md. Type RETIRE to confirm.</p>
         <input value={retireTyped} onInput={(e) => setRetireTyped((e.target as HTMLInputElement).value)} aria-label="Type RETIRE" data-testid="retire-typed" />
         <button class="danger" disabled={retireTyped !== 'RETIRE'} data-testid="retire" onClick={async () => { await p.store.retire(); say(MESSAGES.retired); }}>Retire this vault</button>
+        <p>Runbook (b) step 4, founder only, after exporting: make the new vault on this phone. This phone’s copy of the old link is replaced once you confirm the new one.</p>
+        <button data-testid="settings-new-vault" onClick={p.onNewVault}>Start a new vault</button>
       </details>
     </div>
   );

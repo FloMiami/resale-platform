@@ -202,3 +202,14 @@ test('outbox_rejected_after_restart', async ({ browser }) => {
     await a.ctx.close();
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('deployed_sync_smoke script works (run here against the emulator test build)', async () => {
+  test.setTimeout(120_000);
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync('node', ['scripts/deployed_sync_smoke.mjs'], { env: { ...process.env, VAULT_LINK: LINK, SMOKE_ALLOW_LOCAL: '1' }, encoding: 'utf8', timeout: 110_000 });
+  expect(r.stdout + r.stderr).not.toContain(LINK.split('#k=')[1]); // never prints the link
+  expect(r.stdout).toContain('Sync works on the live site');
+  expect(r.status).toBe(0);
+  const bad = spawnSync('node', ['scripts/deployed_sync_smoke.mjs'], { env: { ...process.env, VAULT_LINK: 'https://example.com/#k=x' }, encoding: 'utf8' });
+  expect(bad.status).toBe(2);
+});

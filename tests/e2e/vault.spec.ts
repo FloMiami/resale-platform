@@ -1,7 +1,7 @@
 // T10: backup, restore and the vault lifecycle, in the UI against the emulator.
 import { readFileSync } from 'node:fs';
 import { newDeal } from '../../src/domain/deal';
-import { addDeal, BASE, clearServer, engine, expect, newPhone, openApp, rawDocs, skewClock, test, waitSynced } from './helpers';
+import { addDeal, BASE, clearServer, engine, expect, LINK, newPhone, openApp, rawDocs, skewClock, test, waitSynced } from './helpers';
 import type { Page } from '@playwright/test';
 
 const deal = (n: string) => newDeal('chipper', n, '1000');
@@ -126,4 +126,84 @@ test('retired_record_stops_writes + retired_shows_unsynced_edits + retired_is_st
   await b.reload();
   await expect(b.getByTestId('retired')).toBeVisible();
   expect((await rawDocs()).filter((d) => d.data.kind === 'deal')).toEqual([]);
+});
+
+// ---- T18: the runbooks, dry-run end to end against the emulator ----
+import { allowHashes } from './helpers';
+
+test('runbook (a): create the vault, enable it, then it syncs', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(BASE);
+  await page.getByTestId('start-vault').click(); // 1. "Start a new vault"
+  const link = (await page.getByTestId('new-link').textContent())!;
+  const hash = (await page.getByTestId('new-hash').textContent())!;
+  await page.getByTestId('new-copy').click(); // 2. copy and confirm
+  await page.locator('input[name=confirmLink]').fill(link);
+  await page.getByTestId('new-confirm').click();
+  await addDeal(page, 'first deal', '1,000');
+  await expect(page.getByTestId('vault-waiting')).toBeVisible({ timeout: 20_000 }); // writes nothing until enabled
+  await allowHashes([hash]); // 3. add the hash to allowedVaults and deploy the rules
+  await expect.poll(async () => (await engine(page).state()).pending, { timeout: 45_000 }).toBe(0);
+  await expect(page.getByTestId('vault-waiting')).toHaveCount(0);
+});
+
+test('runbook (b): rotation in the spec order', async ({ page, context, browser }) => {
+  test.setTimeout(120_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // before: both phones on the old vault, with data
+  await openApp(page);
+  const bc = await newPhone(browser);
+  const b = await bc.newPage();
+  await openApp(b);
+  await addDeal(page, 'keep me', '6,900');
+  await waitSynced(page);
+  await expect(b.getByTestId('deal-card')).toContainText('keep me');
+  // 1. retire the old vault
+  await page.getByTestId('nav-settings').click();
+  await page.locator('summary', { hasText: 'Retire this vault' }).click();
+  await page.getByTestId('retire-typed').fill('RETIRE');
+  await page.getByTestId('retire').click();
+  await expect(b.getByTestId('retired')).toBeVisible({ timeout: 20_000 });
+  // 2. both phones show 0 waiting changes
+  await waitSynced(page);
+  await expect.poll(async () => (await engine(b).state()).pending).toBe(0);
+  // 3. export JSON
+  const dl = page.waitForEvent('download');
+  await page.getByTestId('export').click();
+  const file = readFileSync((await (await dl).path())!, 'utf8');
+  // 4. new vault, both hashes allowed, force-copy and confirm
+  await page.getByTestId('settings-new-vault').click();
+  const newLink = (await page.getByTestId('new-link').textContent())!;
+  const newHash = (await page.getByTestId('new-hash').textContent())!;
+  expect(newLink).not.toContain(LINK.split('#k=')[1]);
+  await allowHashes([newHash]);
+  await page.getByTestId('new-copy').click();
+  await page.locator('input[name=confirmLink]').fill(newLink);
+  await page.getByTestId('new-confirm').click();
+  await expect(page.getByRole('heading', { name: 'Deals' })).toBeVisible();
+  await expect(page.getByTestId('retired')).toHaveCount(0);
+  // 5. import with restore: overwrite
+  await importFile(page, file);
+  await page.getByTestId('restore-typed').fill('RESTORE');
+  await page.getByTestId('import-restore').click();
+  await expect(page.getByTestId('settings-msg')).toContainText('Restored: 1 record');
+  await waitSynced(page);
+  await expect(page.getByTestId('retired')).toHaveCount(0); // the old vault's marker didn't come along
+  // 6. the other phone opens the new link
+  await b.getByTestId('nav-settings').click();
+  await b.locator('input[name=switchLink]').fill(newLink);
+  await b.getByTestId('switch-open').click();
+  await expect(b.getByRole('heading', { name: 'Deals' })).toBeVisible();
+  await expect(b.getByTestId('deal-card')).toContainText('keep me');
+  await expect(b.getByTestId('retired')).toHaveCount(0);
+  await engine(b).put('deal', null, newDeal('chipper', 'edit after rotation', '1'));
+  await waitSynced(b);
+  // 7. remove the old hash: the old vault is no longer readable at all
+  await allowHashes([newHash], false);
+  await page.getByTestId('nav-home').click();
+  await expect(page.getByTestId('deal-card')).toHaveCount(2);
+  const old = await (await newPhone(browser)).newPage();
+  await old.goto(LINK);
+  await expect(old.getByTestId('vault-waiting')).toBeVisible({ timeout: 20_000 });
 });
